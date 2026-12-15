@@ -328,6 +328,8 @@ String get homeJs => r'''
       if (!append) resetView();
       if (append) {
         toast(error.message || '检索失败', 'error');
+      } else if (error.status === 404) {
+        showEmpty('未找到歌曲', '换一个歌曲 ID。');
       } else {
         showEmpty('检索失败', error.message || '稍后重试，或换一个歌曲 ID。');
       }
