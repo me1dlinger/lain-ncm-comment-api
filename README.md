@@ -1,20 +1,19 @@
 # lain-ncm-comment-api
 
-[![Docker Image](https://img.shields.io/badge/docker-meidlinger1024%2Flain--ncm--comment--api-blue)](https://hub.docker.com/r/meidlinger1024/lain-ncm-comment-api)
+[![Docker Hub](https://img.shields.io/docker/v/meidlinger1024/lain-ncm-comment-api?logo=docker&label=docker%20hub&color=2496ED)](https://hub.docker.com/r/meidlinger1024/lain-ncm-comment-api)
 [![License](https://img.shields.io/badge/license-GPL--3.0-green)](LICENSE)
 
-基于 [api-enhanced](https://github.com/neteasecloudmusicapienhanced/api-enhanced) 的网易云音乐评论查询服务。
-对外提供统一 `{ code, msg, body }` 信封、单一 API 密钥、服务端渲染控制台和请求日志。
+[English](README.en.md)
 
-当前版本 `1.0.0`。
+基于 [api-enhanced](https://github.com/neteasecloudmusicapienhanced/api-enhanced) 的网易云音乐评论查询服务，提供评论分页、楼中楼、热评、统计、搜索接口与网页控制台。
 
 ## 功能
 
-- 评论分页：推荐、热度、时间三种排序，返回总数、页数与 `hasMore`。
-- 楼中楼：列表可附带二级评论，也可按楼层单独翻页。
+- 评论分页：推荐、热度、时间排序，返回总数、页数与 `hasMore`。
+- 楼中楼：列表附带二级评论，或按楼层单独翻页。
 - 热评、评论统计、歌曲信息、关键词搜索。
 - 资源类型：歌曲、MV、专辑、歌单、电台节目、视频。
-- 控制台：评论检索、请求日志、接口文档，全部走整页鉴权。
+- 页面：评论检索、请求日志、接口文档，服务端校验登录 Cookie。
 - 静态站点：`site/` 可直接部署到 GitHub Pages，浏览器直连 API。
 
 ## 快速开始
@@ -26,127 +25,119 @@ docker run -d --name lain-ncm-comment-api \
   -p 8384:8384 \
   -e API_KEY='换成你的密钥' \
   -e BASE_URL=http://127.0.0.1:3000 \
+  -v "$PWD/data:/app/data" \
   --restart unless-stopped \
   meidlinger1024/lain-ncm-comment-api:latest
 ```
 
-`BASE_URL` 指向一个 api-enhanced 实例。镜像内已包含 `libsqlite3-0`，请求日志默认写入 `/app/data`。
+`BASE_URL` 指向一个 api-enhanced 实例。打开 `http://<host>:8384/`，用 `API_KEY` 登录。
 
 ### Docker Compose
 
-```sh
-API_KEY='换成你的密钥' BASE_URL=http://127.0.0.1:3000 docker compose up -d
+```yaml
+services:
+  lain-ncm-comment-api:
+    image: meidlinger1024/lain-ncm-comment-api:latest
+    container_name: lain-ncm-comment-api
+    restart: unless-stopped
+    ports:
+      - "8384:8384"
+    environment:
+      API_KEY: change-me
+      BASE_URL: http://127.0.0.1:3000
+      DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data
 ```
 
-`docker-compose.yml` 挂载 `./data:/app/data`，容器重启后日志保留。
+```sh
+docker compose up -d
+```
 
-### 从源码运行
+### 源码
+
+需要 Dart 3.9.2 或更高版本。
 
 ```sh
+git clone https://github.com/me1dlinger/lain-ncm-comment-api.git
+cd lain-ncm-comment-api
 dart pub get
-dart run bin/lain_ncm_comment_api.dart
+API_KEY='换成你的密钥' BASE_URL=http://127.0.0.1:3000 dart run bin/lain_ncm_comment_api.dart
 ```
 
-## 配置
+## 页面
 
-环境变量优先于 `config.conf`，配置文件优先于内置默认值。配置文件不再自动生成，可从
-[config.conf.example](config.conf.example) 复制。
+| 路径 | 内容 |
+| --- | --- |
+| `/` | 评论检索：按歌曲 ID 或关键词查询，卡片展示，复制与导出 |
+| `/logs` | 请求日志：筛选、翻页、汇总 |
+| `/docs` | 接口文档：预览与 Markdown 源切换 |
+| `/docs?raw=1` | 接口文档的原始 Markdown |
+| `/health` | 服务状态：版本、上游、运行时长 |
 
-| 环境变量 | 配置项 | 默认值 | 说明 |
-|---|---|---|---|
-| `PORT` | `[server] port` | `8384` | 监听端口 |
-| `API_KEY` | `[api] api_key` | `admin@ncm` | API 与控制台共用的唯一密钥 |
-| `DATA_DIR` | `[server] data_dir` | `./data` | 请求日志数据库目录 |
-| `LOG_RETENTION_DAYS` | `[log] retention_days` | `30` | 日志保留天数，`0` 表示不清理 |
-| `RATE_LIMIT_PER_MINUTE` | `[api] rate_limit` | `600` | 每 IP 每分钟 API 请求上限 |
-| `BASE_URL` | `[upstream] base_url` | `http://127.0.0.1:3000` | api-enhanced 地址 |
-| `UPSTREAM_TIMEOUT` | `[upstream] timeout` | `30` | 上游超时（秒） |
-| `CACHE_TTL` | `[upstream] cache_ttl` | `60` | 上游响应缓存（秒），`0` 关闭 |
-| `MAX_REPLIES_PER_COMMENT` | `[comments] max_replies` | `500` | 单页每层楼最多回复数 |
-| `REQUEST_LOG_ENABLED` | — | `true` | 是否记录请求日志 |
-| `CONFIG_FILE` | — | `./config.conf` | 配置文件路径 |
+除 `/health` 和静态资源外，所有页面在服务端检查登录 Cookie；未登录返回登录页，登录后浏览器持有 HttpOnly Cookie。
+
+静态站点 <https://me1dlinger.github.io/lain-ncm-comment-api/> 是纯前端页面，直接调用本服务。API 地址和密钥在页面内填写，密钥加密后保存在浏览器。
+
+## API
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/classic` | 经典模式：歌曲名 + 歌手名查询评论 |
+| GET | `/api/comments` | 评论分页：歌曲 ID 或歌曲名，支持排序、楼层回复、游标 |
+| GET | `/api/hot` | 热评 |
+| GET | `/api/replies` | 指定评论的回复分页 |
+| GET | `/api/stats` | 评论统计 |
+| GET | `/api/search` | 关键词搜索歌曲、专辑、歌单等 |
+| GET | `/api/song` | 歌曲信息与评论总数 |
+| GET | `/api/logs` | 请求日志查询 |
+| GET | `/health` | 服务状态 |
+| POST | `/api/auth/login` | 页面登录，签发 Cookie |
+| POST | `/api/auth/logout` | 清除登录 Cookie |
+| GET | `/api/auth/session` | 当前会话状态 |
+
+响应统一为 `{ code, msg, body }`，`code` 与 HTTP 状态码一致，失败时 `body` 为 `null`。缺少或错误密钥返回 `403`，参数错误 `400`，资源不存在 `404`，上游不可读 `502`。完整参数与示例见 [docs/API.md](docs/API.md)。
 
 ## 鉴权
 
-一个密钥同时打开 API 和控制台。三种请求头方式任选其一：
+密钥来源优先级：环境变量 `API_KEY` > 配置文件 `[api] api_key` > 默认值 `admin@ncm`。同一密钥用于 JSON API 和页面登录。
 
-```sh
-curl -H 'X-API-Key: admin@ncm' 'http://127.0.0.1:8384/api/comments?id=186016'
-curl -H 'Authorization: Bearer admin@ncm' 'http://127.0.0.1:8384/api/comments?id=186016'
-curl 'http://127.0.0.1:8384/api/comments?id=186016&api_key=admin@ncm'
-```
+接口请求携带密钥的任一方式：
 
-浏览器通过 `POST /api/auth/login` 用密钥换取签名 Cookie，之后页面和页面脚本都不再携带密钥。
-Cookie 分为 12 小时的会话 Cookie 和可选的 30 天记住 Cookie；密钥轮换会让全部会话立即失效。
+- `X-API-Key` 请求头
+- `Authorization: Bearer <key>`
+- 查询参数 `?api_key=<key>`
+- 登录后的会话 Cookie
 
-所有 `/api/*`（`/api/auth/*` 除外）在缺失或密钥错误时返回 `403` 信封：
+页面登录使用 `POST /api/auth/login`，JSON 请求体 `{"key":"...","remember":false}`；`remember` 为 `true` 时同时签发 30 天记住 Cookie。会话 Cookie 名为 `lain_ncm_session`（12 小时），记住 Cookie 名为 `lain_ncm_remember`（30 天），均为 `HttpOnly; SameSite=Lax`，HTTPS 下附加 `Secure`。凭记住 Cookie 访问页面或接口时自动续签会话 Cookie。`POST /api/auth/logout` 清除两者。
 
-```json
-{ "code": 403, "msg": "forbidden: missing or invalid api key", "body": null }
-```
+## 配置
 
-`GET /`、`/logs`、`/docs` 未登录时由服务端直接返回登录页，不经过前端跳转。
-`GET /health` 与 `/assets/*` 公开。
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `CONFIG_FILE` | `config.conf` | 配置文件路径 |
+| `PORT` | `8384` | HTTP 端口 |
+| `API_KEY` | `admin@ncm` | API 与页面登录密钥 |
+| `DATA_DIR` | `./data` | 数据目录，请求日志写入 `requests.sqlite3` |
+| `LOG_RETENTION_DAYS` | `30` | 请求日志保留天数 |
+| `RATE_LIMIT_PER_MINUTE` | `600` | 每 IP 每分钟请求上限 |
+| `BASE_URL` | `http://127.0.0.1:3000` | api-enhanced 地址 |
+| `UPSTREAM_TIMEOUT` | `30` | 上游超时，秒 |
+| `CACHE_TTL` | `60` | 上游响应缓存，秒；`0` 关闭 |
+| `MAX_REPLIES_PER_COMMENT` | `500` | 单条评论最多拉取的回复数 |
+| `REQUEST_LOG_ENABLED` | `true` | 是否记录请求日志 |
 
-## 接口
-
-| 接口 | 说明 |
-|---|---|
-| `GET /api/classic` | 经典评论列表：`song_name` + `singer_name`，可选 `album_name` |
-| `GET /api/comments` | 分页评论：`id`/`song_id` 或 `song_name`，`sort`、`page`、`pageSize`、`hot`、`reply_limit`、`cursor` |
-| `GET /api/hot` | 热评：`id` + 可选 `limit` |
-| `GET /api/replies` | 楼中楼：`id` + `comment_id`，可选 `limit`、`time` |
-| `GET /api/stats` | 评论数、点赞、分享、乐评数 |
-| `GET /api/search` | 关键词搜索：`keywords`，可选 `type`、`limit` |
-| `GET /api/song` | 歌曲信息：`id`/`song_id` 或 `song_name` |
-| `GET /api/logs` | 请求日志：`limit`、`offset`、`q`、`status`、`method`、`ok`、`since` |
-| `GET /health` | 健康检查，公开 |
-| `POST /api/auth/login` | 登录，JSON `{ "key": "...", "remember": true }` |
-| `POST /api/auth/logout` | 退出，清除 Cookie |
-| `GET /api/auth/session` | 当前会话状态，有效时顺带续期 |
-
-响应统一为：
-
-```json
-{ "code": 200, "msg": "success", "body": {} }
-```
-
-参数、字段、分页方式与错误码见 **[docs/API.md](docs/API.md)**。
-
-## 控制台
-
-| 页面 | 内容 |
-|---|---|
-| `/` | 评论检索：歌曲 ID 或关键词，评论卡片、复制与导出 |
-| `/logs` | 请求日志：按路径、IP、状态、方法、时间筛选 |
-| `/docs` | 接口文档，来源为仓库 `docs/API.md` |
-
-统计数字只来自请求日志与上游返回，不做估算。
-
-## 静态站点
-
-`site/` 是纯前端页面，可部署到 GitHub Pages（`.github/workflows/pages.yml`）。
-打开后填写 API 地址与密钥，密钥用 WebCrypto AES-GCM 加密，密文存 `localStorage`，
-不可导出的 `CryptoKey` 存 IndexedDB；浏览器不支持 WebCrypto 时退回明文存储。
-请求直接发往 API，需要服务端允许跨域（本服务默认 `Access-Control-Allow-Origin: *`）。
+环境变量优先于配置文件，配置文件优先于默认值。配置文件按 [config.conf.example](config.conf.example) 的节名读取：`[server]`、`[api]`、`[log]`、`[upstream]`、`[comments]`。镜像内 `CONFIG_FILE` 为 `/app/config.conf`。
 
 ## 构建与发布
 
-镜像只包含编译好的二进制：
+推送 `v*` 标签触发 [docker-publish.yml](.github/workflows/docker-publish.yml)：
 
-```sh
-dart pub get
-dart compile exe bin/lain_ncm_comment_api.dart -o build/lain_ncm_comment_api-amd64
-docker build --platform linux/amd64 -t lain-ncm-comment-api .
-```
+1. `dart pub get`、`dart analyze --fatal-infos`、`dart test`。
+2. 在 amd64 与 arm64 运行器上分别编译原生可执行文件。
+3. 用 buildx 构建 `linux/amd64`、`linux/arm64` 多平台镜像并推送到 Docker Hub，标签为完整版本号与 `latest`。
 
-推送 `v*` 标签触发 `.github/workflows/docker-publish.yml`：
-
-1. `test`：`dart pub get` → `dart analyze --fatal-infos` → `dart test`
-2. `compile`：amd64 与 arm64 各自在对应架构的 runner 上原生编译
-3. `publish`：一次多平台 buildx 构建并推送 `1.0.0` 与 `latest`
-
-需要仓库 Secrets：`DOCKERHUB_USERNAME`、`DOCKERHUB_TOKEN`。
+需要在仓库配置 `DOCKERHUB_USERNAME` 和 `DOCKERHUB_TOKEN` 两个 secret。
 
 ## 开发
 
@@ -154,15 +145,10 @@ docker build --platform linux/amd64 -t lain-ncm-comment-api .
 dart pub get
 dart analyze --fatal-infos
 dart test
-dart compile exe bin/lain_ncm_comment_api.dart
 ```
 
-测试使用内置的 `FakeUpstream`，不访问网络。
+测试通过内存中的伪上游运行，不访问外网。`dart run bin/lain_ncm_comment_api.dart` 启动后默认监听 `8384`。
 
-## 致谢
-
-- [api-enhanced](https://github.com/neteasecloudmusicapienhanced/api-enhanced)：上游数据接口
-
-## License
+## 许可
 
 [GPL-3.0](LICENSE)
