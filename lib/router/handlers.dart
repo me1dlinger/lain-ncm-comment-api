@@ -51,6 +51,9 @@ class Handlers {
     final page = await comments.page(
       CommentQuery(type: ResourceType.song, id: song.id, includeHot: true, repliesPerComment: 0),
     );
+    if (page.error != null) {
+      return failure(502, 'upstream could not be read');
+    }
 
     final all = [...page.hotComments, ...page.comments];
     return jsonResponse(envelope([for (final comment in all) comment.toJson()]), status: 200);
