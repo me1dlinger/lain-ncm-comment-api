@@ -100,7 +100,8 @@ class Handlers {
   /// GET /api/hot
   ///
   /// The featured ("hot") comments of a resource, by id.
-  Future<Response> hot(Request request) async {    final resourceOrFailure = await _resourceFrom(request);
+  Future<Response> hot(Request request) async {
+    final resourceOrFailure = await _resourceFrom(request);
     if (resourceOrFailure is Response) {
       return resourceOrFailure;
     }
