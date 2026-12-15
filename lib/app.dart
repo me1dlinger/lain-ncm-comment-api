@@ -223,46 +223,36 @@ class _App {
     return jsonResponse(envelope({'authenticated': false}), status: 401);
   }
 
-  Response homePage(Request request) {
-    if (!auth.isAuthenticated(request)) {
-      return loginPage(request, '/');
-    }
-    return withRenewal(request, html(renderHomePage(version: serviceVersion)));
-  }
-
-  Response logsPage(Request request) {
-    if (!auth.isAuthenticated(request)) {
-      return loginPage(request, '/logs');
-    }
-    return withRenewal(request, html(renderLogsPage(version: serviceVersion)));
-  }
-
-  Response docsPage(Request request) {
-    if (!auth.isAuthenticated(request)) {
-      return loginPage(request, '/docs');
-    }
-    final file = File('docs/API.md');
-    if (!file.existsSync()) {
-      return Response.notFound(
-        'API 文档位于仓库的 docs/API.md',
-        headers: {'Content-Type': 'text/plain; charset=utf-8'},
+  Response homePage(Request request) => _page(
+        request,
+        () => html(renderHomePage(version: serviceVersion)),
       );
-    }
-    final markdown = file.readAsStringSync();
-    if (param(request, 'raw') == '1') {
-      return Response.ok(
-        markdown,
-        headers: {
-          'Content-Type': 'text/markdown; charset=utf-8',
-          'Cache-Control': 'no-cache',
-        },
+
+  Response logsPage(Request request) => _page(
+        request,
+        () => html(renderLogsPage(version: serviceVersion)),
       );
-    }
-    return withRenewal(
-      request,
-      html(renderDocsPage(markdown: markdown, version: serviceVersion)),
-    );
-  }
+
+  Response docsPage(Request request) => _page(request, () {
+        final file = File('docs/API.md');
+        if (!file.existsSync()) {
+          return Response.notFound(
+            'API 文档位于仓库的 docs/API.md',
+            headers: {'Content-Type': 'text/plain; charset=utf-8'},
+          );
+        }
+        final markdown = file.readAsStringSync();
+        if (param(request, 'raw') == '1') {
+          return Response.ok(
+            markdown,
+            headers: {
+              'Content-Type': 'text/markdown; charset=utf-8',
+              'Cache-Control': 'no-cache',
+            },
+          );
+        }
+        return html(renderDocsPage(markdown: markdown, version: serviceVersion));
+      });
 
   Response apiLogs(Request request) {
     return jsonResponse(
@@ -281,8 +271,25 @@ class _App {
 
   // ----- page helpers -----
 
-  Response loginPage(Request request, String returnTo) {
-    return withRenewal(request, html(renderLoginPage(returnTo: returnTo)));
+  /// Pages are gated on the server: without a valid session the visitor gets
+  /// the login card instead of a flash of the console underneath it.
+  Response _page(Request request, Response Function() render) {
+    if (!auth.isAuthenticated(request)) {
+      return html(renderLoginPage(returnTo: _returnTarget(request)));
+    }
+    final renewal = auth.renewalCookies(request);
+    final response = render();
+    return renewal.isEmpty ? response : withCookies(response, renewal);
+  }
+
+  /// The path plus its query string, so signing in on `/docs?raw=1` returns to
+  /// the raw view instead of the rendered article.
+  String _returnTarget(Request request) {
+    final uri = request.requestedUri;
+    if (uri.path.isEmpty) {
+      return '/';
+    }
+    return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
   }
 
   Response html(String body) => Response.ok(
@@ -292,11 +299,6 @@ class _App {
           'Cache-Control': 'no-store',
         },
       );
-
-  Response withRenewal(Request request, Response response) {
-    final renewal = auth.renewalCookies(request);
-    return renewal.isEmpty ? response : withCookies(response, renewal);
-  }
 
   Response withCookies(Response response, List<String> cookies) =>
       response.change(headers: {'set-cookie': cookies});

@@ -248,36 +248,117 @@ void main() {
   });
 
   group('page gate', () {
-    test('/ anonymous shows the login page, not the console', () async {
-      final response = await get(app, '/');
-      expect(response.statusCode, 200);
-      final html = await response.readAsString();
-      expect(html, contains('id="login-form"'));
-      expect(html, contains('访问密钥'));
-      expect(html, isNot(contains('search-form')));
-    });
-
-    test('/logs and /docs are gated the same way', () async {
-      for (final path in ['/logs', '/docs']) {
-        final html = await (await get(app, path)).readAsString();
-        expect(html, contains('id="login-form"'), reason: path);
-      }
-    });
-
-    test('a session cookie shows the console', () async {
+    Future<String> loginCookie({bool remember = false}) async {
       final login = await app(
         Request(
           'POST',
           Uri.parse('http://localhost/api/auth/login'),
-          body: jsonEncode({'key': 'test-key'}),
+          body: jsonEncode({'key': 'test-key', 'remember': remember}),
         ),
       );
-      final cookie = cookieHeader(cookiesOf(login));
-      final home = await (await get(app, '/', headers: {'cookie': cookie})).readAsString();
-      expect(home, contains('id="search-form"'));
-      expect(home, isNot(contains('id="login-form"')));
-      final logs = await (await get(app, '/logs', headers: {'cookie': cookie})).readAsString();
-      expect(logs, contains('log-rows'));
+      return cookieHeader(cookiesOf(login));
+    }
+
+    /// A marker that only the rendered page carries, never the login card.
+    const shellMarkers = {
+      '/': 'id="search-form"',
+      '/logs': 'id="log-rows"',
+      '/docs': 'id="docs-source"',
+      '/docs?raw=1': '# API 参考',
+    };
+
+    test('every page route answers the login card without a session', () async {
+      for (final path in ['/', '/logs', '/docs', '/docs?raw=1']) {
+        final response = await get(app, path);
+        expect(response.statusCode, 200, reason: path);
+        expect(
+          response.headers['content-type'],
+          contains('text/html'),
+          reason: path,
+        );
+        final html = await response.readAsString();
+        expect(html, contains('id="login-form"'), reason: path);
+        expect(html, contains('/api/auth/login'), reason: path);
+        expect(html, isNot(contains(shellMarkers[path])), reason: path);
+        // The login card returns to the same path, query string included.
+        expect(
+          html,
+          contains('var target = ${jsonEncode(path)};'),
+          reason: path,
+        );
+      }
+    });
+
+    test('a session opens every page with no key field', () async {
+      final cookie = await loginCookie();
+
+      final home = await get(app, '/', headers: {'cookie': cookie});
+      expect(home.statusCode, 200);
+      final homeHtml = await home.readAsString();
+      expect(homeHtml, contains('id="search-form"'));
+      expect(homeHtml, isNot(contains('id="login-form"')));
+
+      final logs = await get(app, '/logs', headers: {'cookie': cookie});
+      expect(logs.statusCode, 200);
+      final logsHtml = await logs.readAsString();
+      expect(logsHtml, contains('id="log-rows"'));
+      expect(logsHtml, isNot(contains('id="login-form"')));
+
+      final docs = await get(app, '/docs', headers: {'cookie': cookie});
+      expect(docs.statusCode, 200);
+      final docsHtml = await docs.readAsString();
+      expect(docsHtml, contains('id="docs-source"'));
+      expect(docsHtml, contains('# API 参考'));
+      expect(docsHtml, isNot(contains('id="login-form"')));
+
+      final raw = await get(app, '/docs?raw=1', headers: {'cookie': cookie});
+      expect(raw.statusCode, 200);
+      expect(raw.headers['content-type'], contains('text/markdown'));
+      expect(await raw.readAsString(), startsWith('# API 参考'));
+
+      for (final html in [homeHtml, logsHtml, docsHtml]) {
+        expect(html, isNot(contains('id="api-key"')));
+        expect(html, isNot(contains('localStorage')));
+      }
+      // The docs page embeds docs/API.md, which documents the header; the
+      // application shells must not build one.
+      for (final html in [homeHtml, logsHtml]) {
+        expect(html, isNot(contains('X-API-Key')));
+      }
+    });
+
+    test('page scripts call the API with the session cookie', () async {
+      final script = await get(app, '/assets/app.js');
+      expect(script.statusCode, 200);
+      expect(await script.readAsString(), contains("credentials: 'same-origin'"));
+    });
+
+    test('a remember cookie renews the session on the page response', () async {
+      final login = await app(
+        Request(
+          'POST',
+          Uri.parse('http://localhost/api/auth/login'),
+          body: jsonEncode({'key': 'test-key', 'remember': true}),
+        ),
+      );
+      final remember = cookiesOf(login).firstWhere(
+        (cookie) => cookie.startsWith('lain_ncm_remember='),
+      );
+      final response = await get(
+        app,
+        '/logs',
+        headers: {'cookie': remember.split(';').first},
+      );
+      expect(response.statusCode, 200);
+      expect(await response.readAsString(), contains('id="log-rows"'));
+      expect(
+        cookiesOf(response).any(
+          (cookie) =>
+              cookie.startsWith('lain_ncm_session=') &&
+              !cookie.contains('Max-Age=0'),
+        ),
+        isTrue,
+      );
     });
 
     test('/health and assets stay public', () async {
@@ -288,6 +369,7 @@ void main() {
       expect(body['body']['version'], '1.0.0');
       expect((await get(app, '/assets/app.css')).statusCode, 200);
       expect((await get(app, '/assets/home.js')).statusCode, 200);
+      expect((await get(app, '/favicon.svg')).statusCode, 200);
     });
   });
 
