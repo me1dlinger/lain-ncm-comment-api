@@ -359,7 +359,7 @@ class _App {
           logs.record(
             at: DateTime.now(),
             method: request.method,
-            path: path,
+            path: '/$path',
             query: loggedQuery(request),
             ip: clientAddress(request),
             status: response.statusCode,
