@@ -10,4 +10,4 @@ services:
       BASE_URL: ${BASE_URL:-http://127.0.0.1:3000}
       DATA_DIR: /app/data
     volumes:
-      - ./data:/app/data
+      - ./lain-ncm-comment-data:/app/data

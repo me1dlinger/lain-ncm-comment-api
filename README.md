@@ -14,7 +14,6 @@
 - 热评、评论统计、歌曲信息、关键词搜索。
 - 资源类型：歌曲、MV、专辑、歌单、电台节目、视频。
 - 页面：评论检索、请求日志、接口文档，服务端校验登录 Cookie。
-- 静态站点：`site/` 可直接部署到 GitHub Pages，浏览器直连 API。
 
 ## 快速开始
 
@@ -30,7 +29,7 @@ docker run -d --name lain-ncm-comment-api \
   -e API_KEY='换成你的密钥' \
   -e BASE_URL=http://host.docker.internal:3000 \
   --add-host host.docker.internal:host-gateway \
-  -v "$PWD/data:/app/data" \
+  -v "$PWD/lain-ncm-comment-data:/app/data" \
   --restart unless-stopped \
   meidlinger1024/lain-ncm-comment-api:latest
 ```
@@ -62,7 +61,7 @@ services:
       API_KEY: change-me  # 改成自己的密钥
       DATA_DIR: /app/data
     volumes:
-      - ./data:/app/data
+      - ./lain-ncm-comment-data:/app/data
     depends_on:
       - ncm-api
     networks:
@@ -107,8 +106,6 @@ API_KEY='换成你的密钥' BASE_URL=http://127.0.0.1:3000 dart run bin/lain_nc
 | `/health` | 服务状态：版本、上游、运行时长 |
 
 除 `/health` 和静态资源外，所有页面在服务端检查登录 Cookie；未登录返回登录页，登录后浏览器持有 HttpOnly Cookie。
-
-静态站点 <https://me1dlinger.github.io/lain-ncm-comment-api/> 是纯前端页面，直接调用本服务。API 地址和密钥在页面内填写，密钥加密后保存在浏览器。
 
 ## API
 

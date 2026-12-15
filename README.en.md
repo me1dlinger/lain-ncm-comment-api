@@ -14,7 +14,6 @@ A NetEase Cloud Music comment API built on [api-enhanced](https://github.com/net
 - Hot comments, comment stats, song info and keyword search.
 - Resource types: songs, MVs, albums, playlists, radio programs and videos.
 - Pages: comment search, request log and API docs; the server checks the login cookie.
-- Static site: `site/` deploys to GitHub Pages and calls the API from the browser.
 
 ## Quick start
 
@@ -30,7 +29,7 @@ docker run -d --name lain-ncm-comment-api \
   -e API_KEY='change-me' \
   -e BASE_URL=http://host.docker.internal:3000 \
   --add-host host.docker.internal:host-gateway \
-  -v "$PWD/data:/app/data" \
+  -v "$PWD/lain-ncm-comment-data:/app/data" \
   --restart unless-stopped \
   meidlinger1024/lain-ncm-comment-api:latest
 ```
@@ -62,7 +61,7 @@ services:
       API_KEY: change-me  # replace with your own key
       DATA_DIR: /app/data
     volumes:
-      - ./data:/app/data
+      - ./lain-ncm-comment-data:/app/data
     depends_on:
       - ncm-api
     networks:
@@ -107,8 +106,6 @@ API_KEY='change-me' BASE_URL=http://127.0.0.1:3000 dart run bin/lain_ncm_comment
 | `/health` | Service status: version, upstream, uptime |
 
 Every page except `/health` and static assets checks the login cookie on the server; without a session it returns the login page, and after login the browser holds an HttpOnly cookie.
-
-The static site at <https://me1dlinger.github.io/lain-ncm-comment-api/> is a client-side page that calls this service. The API base URL and key are entered in the page, and the key is stored encrypted in the browser.
 
 ## API
 
