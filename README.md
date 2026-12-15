@@ -6,6 +6,8 @@
 基于 [api-enhanced](https://github.com/neteasecloudmusicapienhanced/api-enhanced) 的网易云音乐评论查询服务。
 对外提供统一 `{ code, msg, body }` 信封、单一 API 密钥、服务端渲染控制台和请求日志。
 
+当前版本 `1.0.0`。
+
 ## 功能
 
 - 评论分页：推荐、热度、时间三种排序，返回总数、页数与 `hasMore`。
