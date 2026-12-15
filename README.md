@@ -18,24 +18,38 @@
 
 ## 快速开始
 
+### 上游
+
+本服务不直接访问网易云，评论数据全部来自 api-enhanced 实例。`BASE_URL` 填它的 HTTP 地址（默认 3000 端口），可以是自建的 api-enhanced 镜像，也可以是已有实例。
+
 ### Docker
 
 ```sh
 docker run -d --name lain-ncm-comment-api \
   -p 8384:8384 \
   -e API_KEY='换成你的密钥' \
-  -e BASE_URL=http://127.0.0.1:3000 \
+  -e BASE_URL=http://host.docker.internal:3000 \
+  --add-host host.docker.internal:host-gateway \
   -v "$PWD/data:/app/data" \
   --restart unless-stopped \
   meidlinger1024/lain-ncm-comment-api:latest
 ```
 
-`BASE_URL` 指向一个 api-enhanced 实例。打开 `http://<host>:8384/`，用 `API_KEY` 登录。
+`BASE_URL` 指向 api-enhanced 实例。上游跑在宿主机时用 `host.docker.internal`，上面的 `--add-host` 让 Linux 也能解析；上游在别的容器或机器上时换成对应地址。打开 `http://<host>:8384/`，用 `API_KEY` 登录。
 
 ### Docker Compose
 
+两个容器：上游 api-enhanced 与本服务。二者在同一 bridge 网络内，`BASE_URL` 通过服务名访问上游。
+
 ```yaml
 services:
+  ncm-api:
+    image: moefurina/ncm-api:latest
+    container_name: ncm-api
+    restart: unless-stopped
+    networks:
+      - app-network
+
   lain-ncm-comment-api:
     image: meidlinger1024/lain-ncm-comment-api:latest
     container_name: lain-ncm-comment-api
@@ -43,12 +57,29 @@ services:
     ports:
       - "8384:8384"
     environment:
-      API_KEY: change-me
-      BASE_URL: http://127.0.0.1:3000
+      PORT: 8384
+      BASE_URL: http://ncm-api:3000
+      API_KEY: change-me  # 改成自己的密钥
       DATA_DIR: /app/data
     volumes:
       - ./data:/app/data
+    depends_on:
+      - ncm-api
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
 ```
+
+`BASE_URL` 是本服务访问 api-enhanced 的地址：
+
+- 上游在同一 compose 内：填服务名，即 `http://ncm-api:3000`。容器里的 `127.0.0.1` 指向容器自身，不能用来访问别的容器。
+- 上游跑在宿主机或另一台机器：填宿主机在该网络内的地址，例如 `http://192.168.1.10:3000`。
+- 上游换用其他 api-enhanced 镜像或端口时，只改 `BASE_URL`，本服务镜像不变。
+
+`PORT` 与端口映射保持一致；`-p 8385:8384` 这类只改宿主端口的写法配合 `PORT: 8384` 即可。
 
 ```sh
 docker compose up -d
@@ -121,7 +152,7 @@ API_KEY='换成你的密钥' BASE_URL=http://127.0.0.1:3000 dart run bin/lain_nc
 | `DATA_DIR` | `./data` | 数据目录，请求日志写入 `requests.sqlite3` |
 | `LOG_RETENTION_DAYS` | `30` | 请求日志保留天数 |
 | `RATE_LIMIT_PER_MINUTE` | `600` | 每 IP 每分钟请求上限 |
-| `BASE_URL` | `http://127.0.0.1:3000` | api-enhanced 地址 |
+| `BASE_URL` | `http://127.0.0.1:3000` | api-enhanced 地址；容器内需指向宿主可达地址或 compose 服务名 |
 | `UPSTREAM_TIMEOUT` | `30` | 上游超时，秒 |
 | `CACHE_TTL` | `60` | 上游响应缓存，秒；`0` 关闭 |
 | `MAX_REPLIES_PER_COMMENT` | `500` | 单条评论最多拉取的回复数 |

@@ -18,24 +18,38 @@ A NetEase Cloud Music comment API built on [api-enhanced](https://github.com/net
 
 ## Quick start
 
+### Upstream
+
+This service never talks to NetEase directly; every comment comes from an api-enhanced instance. Point `BASE_URL` at its HTTP address (default port 3000), either a self-hosted api-enhanced image or an existing instance.
+
 ### Docker
 
 ```sh
 docker run -d --name lain-ncm-comment-api \
   -p 8384:8384 \
   -e API_KEY='change-me' \
-  -e BASE_URL=http://127.0.0.1:3000 \
+  -e BASE_URL=http://host.docker.internal:3000 \
+  --add-host host.docker.internal:host-gateway \
   -v "$PWD/data:/app/data" \
   --restart unless-stopped \
   meidlinger1024/lain-ncm-comment-api:latest
 ```
 
-`BASE_URL` points at an api-enhanced instance. Open `http://<host>:8384/` and sign in with `API_KEY`.
+`BASE_URL` points at an api-enhanced instance. Use `host.docker.internal` when the upstream runs on the host (the `--add-host` flag makes it resolve on Linux too), or the container or machine address otherwise. Open `http://<host>:8384/` and sign in with `API_KEY`.
 
 ### Docker Compose
 
+Two containers: the api-enhanced upstream and this service, on one bridge network. `BASE_URL` reaches the upstream by service name.
+
 ```yaml
 services:
+  ncm-api:
+    image: moefurina/ncm-api:latest
+    container_name: ncm-api
+    restart: unless-stopped
+    networks:
+      - app-network
+
   lain-ncm-comment-api:
     image: meidlinger1024/lain-ncm-comment-api:latest
     container_name: lain-ncm-comment-api
@@ -43,12 +57,29 @@ services:
     ports:
       - "8384:8384"
     environment:
-      API_KEY: change-me
-      BASE_URL: http://127.0.0.1:3000
+      PORT: 8384
+      BASE_URL: http://ncm-api:3000
+      API_KEY: change-me  # replace with your own key
       DATA_DIR: /app/data
     volumes:
       - ./data:/app/data
+    depends_on:
+      - ncm-api
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
 ```
+
+`BASE_URL` is the address this service uses to reach api-enhanced:
+
+- Upstream in the same compose file: use the service name, `http://ncm-api:3000`. Inside a container `127.0.0.1` is the container itself, not the upstream.
+- Upstream on the host or another machine: use an address reachable from the container network, for example `http://192.168.1.10:3000`.
+- A different api-enhanced image or port only changes `BASE_URL`; this image stays as is.
+
+Keep `PORT` and the port mapping consistent; `-p 8385:8384` with `PORT: 8384` also works when only the host port changes.
 
 ```sh
 docker compose up -d
@@ -121,7 +152,7 @@ Page login uses `POST /api/auth/login` with the JSON body `{"key":"...","remembe
 | `DATA_DIR` | `./data` | Data directory; the request log lives in `requests.sqlite3` |
 | `LOG_RETENTION_DAYS` | `30` | Request log retention in days |
 | `RATE_LIMIT_PER_MINUTE` | `600` | Requests per IP per minute |
-| `BASE_URL` | `http://127.0.0.1:3000` | api-enhanced base URL |
+| `BASE_URL` | `http://127.0.0.1:3000` | api-enhanced base URL; inside a container use a host-reachable address or the compose service name |
 | `UPSTREAM_TIMEOUT` | `30` | Upstream timeout in seconds |
 | `CACHE_TTL` | `60` | Upstream response cache in seconds; `0` disables |
 | `MAX_REPLIES_PER_COMMENT` | `500` | Maximum replies fetched for one comment |
