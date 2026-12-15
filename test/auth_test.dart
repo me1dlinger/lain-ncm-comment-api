@@ -350,6 +350,26 @@ void main() {
     });
   });
 
+  group('config precedence', () {
+    test('environment wins over the file, the file over the default', () {
+      expect(
+        AppConfig.fromValues(
+          env: {'API_KEY': 'env-key'},
+          file: {'api.api_key': 'file-key'},
+        ).apiKey,
+        'env-key',
+      );
+      expect(AppConfig.fromValues(file: {'api.api_key': 'file-key'}).apiKey, 'file-key');
+      expect(AppConfig.fromValues().apiKey, 'admin@ncm');
+      expect(AppConfig.fromValues(env: {'PORT': '9000'}).port, 9000);
+      expect(AppConfig.fromValues(file: {'server.port': '9001'}).port, 9001);
+      expect(
+        AppConfig.fromValues(file: {'api.wyy_api_base_url': 'http://legacy/'}).baseUrl,
+        'http://legacy',
+      );
+    });
+  });
+
   group('login page', () {
     test('escapes the return target inside the script block', () {
       final page = renderLoginPage(returnTo: '/x</script><script>alert(1)</script>');
