@@ -4,7 +4,7 @@ services:
     container_name: lain-ncm-comment-api
     restart: unless-stopped
     ports:
-      - "8383:8383"
+      - "8384:8384"
     environment:
       API_KEY: ${API_KEY:-admin@ncm}
       BASE_URL: ${BASE_URL:-http://127.0.0.1:3000}

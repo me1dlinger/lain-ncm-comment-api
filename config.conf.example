@@ -4,7 +4,7 @@
 # Copy to config.conf, or mount it and point CONFIG_FILE at it.
 
 [server]
-port = 8383
+port = 8384
 data_dir = ./data
 
 [api]

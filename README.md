@@ -23,7 +23,7 @@
 
 ```sh
 docker run -d --name lain-ncm-comment-api \
-  -p 8383:8383 \
+  -p 8384:8384 \
   -e API_KEY='换成你的密钥' \
   -e BASE_URL=http://127.0.0.1:3000 \
   --restart unless-stopped \
@@ -54,7 +54,7 @@ dart run bin/lain_ncm_comment_api.dart
 
 | 环境变量 | 配置项 | 默认值 | 说明 |
 |---|---|---|---|
-| `PORT` | `[server] port` | `8383` | 监听端口 |
+| `PORT` | `[server] port` | `8384` | 监听端口 |
 | `API_KEY` | `[api] api_key` | `admin@ncm` | API 与控制台共用的唯一密钥 |
 | `DATA_DIR` | `[server] data_dir` | `./data` | 请求日志数据库目录 |
 | `LOG_RETENTION_DAYS` | `[log] retention_days` | `30` | 日志保留天数，`0` 表示不清理 |
@@ -71,9 +71,9 @@ dart run bin/lain_ncm_comment_api.dart
 一个密钥同时打开 API 和控制台。三种请求头方式任选其一：
 
 ```sh
-curl -H 'X-API-Key: admin@ncm' 'http://127.0.0.1:8383/api/comments?id=186016'
-curl -H 'Authorization: Bearer admin@ncm' 'http://127.0.0.1:8383/api/comments?id=186016'
-curl 'http://127.0.0.1:8383/api/comments?id=186016&api_key=admin@ncm'
+curl -H 'X-API-Key: admin@ncm' 'http://127.0.0.1:8384/api/comments?id=186016'
+curl -H 'Authorization: Bearer admin@ncm' 'http://127.0.0.1:8384/api/comments?id=186016'
+curl 'http://127.0.0.1:8384/api/comments?id=186016&api_key=admin@ncm'
 ```
 
 浏览器通过 `POST /api/auth/login` 用密钥换取签名 Cookie，之后页面和页面脚本都不再携带密钥。

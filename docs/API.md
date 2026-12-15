@@ -9,9 +9,9 @@
 除 `/health`、`/assets/*` 与 `/api/auth/*` 外，所有接口都需要 API 密钥。三种方式任选其一：
 
 ```sh
-curl -H 'X-API-Key: admin@ncm' 'http://127.0.0.1:8383/api/stats?id=186016'
-curl -H 'Authorization: Bearer admin@ncm' 'http://127.0.0.1:8383/api/stats?id=186016'
-curl 'http://127.0.0.1:8383/api/stats?id=186016&api_key=admin@ncm'
+curl -H 'X-API-Key: admin@ncm' 'http://127.0.0.1:8384/api/stats?id=186016'
+curl -H 'Authorization: Bearer admin@ncm' 'http://127.0.0.1:8384/api/stats?id=186016'
+curl 'http://127.0.0.1:8384/api/stats?id=186016&api_key=admin@ncm'
 ```
 
 密钥缺失或错误：
@@ -25,8 +25,8 @@ curl 'http://127.0.0.1:8383/api/stats?id=186016&api_key=admin@ncm'
 ```sh
 curl -c cookies.txt -H 'Content-Type: application/json' \
   -d '{"key":"admin@ncm","remember":true}' \
-  http://127.0.0.1:8383/api/auth/login
-curl -b cookies.txt 'http://127.0.0.1:8383/api/comments?id=186016'
+  http://127.0.0.1:8384/api/auth/login
+curl -b cookies.txt 'http://127.0.0.1:8384/api/comments?id=186016'
 ```
 
 `remember` 为 `true` 时额外下发 30 天记住 Cookie，会话 Cookie 有效期 12 小时。
@@ -62,7 +62,7 @@ curl -b cookies.txt 'http://127.0.0.1:8383/api/comments?id=186016'
 
 ```sh
 curl -H 'X-API-Key: admin@ncm' \
-  'http://127.0.0.1:8383/api/classic?song_name=晴天&singer_name=周杰伦'
+  'http://127.0.0.1:8384/api/classic?song_name=晴天&singer_name=周杰伦'
 ```
 
 ```json
@@ -95,7 +95,7 @@ curl -H 'X-API-Key: admin@ncm' \
 
 ```sh
 curl -H 'X-API-Key: admin@ncm' \
-  'http://127.0.0.1:8383/api/comments?id=186016&sort=hot&page=1&pageSize=20&reply_limit=3'
+  'http://127.0.0.1:8384/api/comments?id=186016&sort=hot&page=1&pageSize=20&reply_limit=3'
 ```
 
 ## GET /api/hot

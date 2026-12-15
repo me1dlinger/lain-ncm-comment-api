@@ -31,7 +31,7 @@ COPY docs/ /app/docs/
 
 RUN chmod +x /app/lain_ncm_comment_api
 
-ENV PORT=8383
+ENV PORT=8384
 ENV BASE_URL=http://127.0.0.1:3000
 ENV API_KEY=admin@ncm
 ENV DATA_DIR=/app/data
@@ -40,6 +40,6 @@ ENV REQUEST_LOG_ENABLED=true
 
 VOLUME ["/app/data"]
 
-EXPOSE 8383
+EXPOSE 8384
 
 ENTRYPOINT ["/app/lain_ncm_comment_api"]

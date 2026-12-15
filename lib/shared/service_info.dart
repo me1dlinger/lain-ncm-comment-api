@@ -22,7 +22,7 @@ const String serviceVersion = '1.0.0';
 const String defaultApiKey = 'admin@ncm';
 
 /// Port used when `PORT` is unset.
-const int defaultPort = 8383;
+const int defaultPort = 8384;
 
 /// Default upstream/base URL used when `BASE_URL` is unset: the api-enhanced
 /// instance this service reads comments from.
