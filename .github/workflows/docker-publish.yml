@@ -2,9 +2,12 @@ name: Build and Push Multi-Arch Docker Image
 
 # 打 tag 即构建并推送，例如:
 #   git tag v1.0.0 && git push origin v1.0.0
-# 产物标签: 1.0.0 / 1.0 / latest
+# 产物标签: 1.0.0 / latest
 #
 # 也可以直接在 Actions 页面手动触发，并追加一个自定义标签。
+#
+# 推送到 Docker Hub 的 meidlinger1024/lain-ncm-comment-api，需要配置
+# DOCKERHUB_USERNAME / DOCKERHUB_TOKEN 两个 secret。
 on:
   push:
     tags:
@@ -12,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       push:
-        description: "Push image to Docker Hub"
+        description: "Push the image to Docker Hub"
         type: boolean
         default: true
       tag:
@@ -24,12 +27,10 @@ permissions:
   contents: read
 
 env:
-  # 默认推送到 Docker Hub 的 meidlinger1024/ncm-comment-api
-  # 如需修改，可在仓库 Settings -> Variables 里增加 DOCKERHUB_REPO
-  IMAGE_NAME: ${{ vars.DOCKERHUB_REPO || 'meidlinger1024/ncm-comment-api' }}
-  REGISTRY: docker.io
-  # 每个平台先推到 IMAGE_NAME-<arch>，最后由 manifest job 合成多架构镜像
+  DOCKERHUB_IMAGE: meidlinger1024/lain-ncm-comment-api
   PLATFORMS: linux/amd64,linux/arm64
+  DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+  DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
 concurrency:
   group: docker-${{ github.ref }}
@@ -60,8 +61,7 @@ jobs:
   #
   # `dart compile exe` emits a native executable, so the arm64 binary has to be
   # compiled on arm64. Nothing is pushed here: the binaries are handed to the
-  # publish job, which builds and pushes one multi-platform image, so Docker Hub
-  # only ever sees the one repository.
+  # publish job, which builds and pushes one multi-platform image.
   compile:
     needs: test
     strategy:
@@ -88,19 +88,17 @@ jobs:
       - name: Compile the server for ${{ matrix.arch }}
         run: |
           mkdir -p build
-          dart compile exe bin/ncm_comment_api.dart -o build/ncm_comment_api-${{ matrix.arch }}
-          file build/ncm_comment_api-${{ matrix.arch }}
+          dart compile exe bin/lain_ncm_comment_api.dart -o build/lain_ncm_comment_api-${{ matrix.arch }}
+          file build/lain_ncm_comment_api-${{ matrix.arch }}
 
       - name: Upload the binary
         uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.arch }}
-          path: build/ncm_comment_api-${{ matrix.arch }}
+          path: build/lain_ncm_comment_api-${{ matrix.arch }}
           if-no-files-found: error
           retention-days: 1
 
-  # Build and push one multi-platform image, the same way the other projects
-  # here do it: a single buildx push, so only <IMAGE_NAME> exists on Docker Hub.
   publish:
     needs: [compile]
     runs-on: ubuntu-latest
@@ -116,7 +114,7 @@ jobs:
           merge-multiple: true
 
       - name: Check both binaries are there
-        run: ls -la build && file build/ncm_comment_api-*
+        run: ls -la build && file build/lain_ncm_comment_api-*
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -125,26 +123,35 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
-        if: ${{ github.event_name == 'push' || inputs.push }}
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: docker.io
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
 
-      - name: Extract metadata (tags, labels)
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE_NAME }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
-            type=raw,value=${{ inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
-            type=sha,format=short,enable=${{ github.event_name == 'workflow_dispatch' }}
-          labels: |
-            org.opencontainers.image.title=ncm-comment-api
-            org.opencontainers.image.description=NetEase Cloud Music comment query API built on api-enhanced
+      - name: Compute image tags
+        id: tags
+        run: |
+          set -euo pipefail
+          version=""
+          tags=""
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            version="${GITHUB_REF#refs/tags/v}"
+            tags="${DOCKERHUB_IMAGE}:${version}
+          ${DOCKERHUB_IMAGE}:latest"
+          else
+            short="${GITHUB_SHA::7}"
+            tags="${DOCKERHUB_IMAGE}:${short}"
+            if [[ -n "${{ inputs.tag }}" ]]; then
+              tags="${tags}
+          ${DOCKERHUB_IMAGE}:${{ inputs.tag }}"
+            fi
+          fi
+          tags="$(echo "$tags" | sed '/^$/d')"
+          echo "tags<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$tags" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+          echo "$tags"
 
       - name: Build and push (linux/amd64 + linux/arm64)
         uses: docker/build-push-action@v6
@@ -153,8 +160,7 @@ jobs:
           file: ./Dockerfile
           platforms: ${{ env.PLATFORMS }}
           push: ${{ github.event_name == 'push' || inputs.push }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.tags.outputs.tags }}
           # 关闭 provenance/SBOM，保持 manifest 简洁、兼容新版 docker pull
           provenance: false
           sbom: false
@@ -163,10 +169,10 @@ jobs:
 
       - name: Summary
         run: |
-          echo "### Image pushed :whale:" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Image pushed" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Platforms: \`linux/amd64\`, \`linux/arm64\`" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo '\`\`\`' >> "$GITHUB_STEP_SUMMARY"
-          echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
-          echo '\`\`\`' >> "$GITHUB_STEP_SUMMARY"
+          echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.tags.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"

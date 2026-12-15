@@ -2,10 +2,10 @@
 #
 # The binaries are compiled by the workflow on a runner of their own
 # architecture (`dart compile exe`, the same SDK the tests use) and handed to
-# this build as build/ncm_comment_api-<arch>:
+# this build as build/lain_ncm_comment_api-<arch>:
 #
 #   dart pub get
-#   dart compile exe bin/ncm_comment_api.dart -o build/ncm_comment_api-amd64
+#   dart compile exe bin/lain_ncm_comment_api.dart -o build/lain_ncm_comment_api-amd64
 #   docker build --platform linux/amd64 .
 #
 # Keeping compilation out of the image build means no Dart SDK is needed here
@@ -19,29 +19,27 @@ FROM debian:bookworm-slim
 # the matching binary; a local build defaults to the host's architecture.
 ARG TARGETARCH=amd64
 
+# libsqlite3-0 backs the request log database.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get install -y --no-install-recommends ca-certificates libsqlite3-0 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-COPY build/ncm_comment_api-${TARGETARCH} /app/ncm_comment_api
+COPY build/lain_ncm_comment_api-${TARGETARCH} /app/lain_ncm_comment_api
+COPY docs/ /app/docs/
 
-RUN chmod +x /app/ncm_comment_api
+RUN chmod +x /app/lain_ncm_comment_api
 
 ENV PORT=8383
-ENV WYY_API_BASE_URL=http://127.0.0.1:3000
-ENV API_USERNAME=
-ENV API_PASSWORD=
+ENV BASE_URL=http://127.0.0.1:3000
+ENV API_KEY=admin@ncm
+ENV DATA_DIR=/app/data
+ENV CONFIG_FILE=/app/config.conf
+ENV REQUEST_LOG_ENABLED=true
+
+VOLUME ["/app/data"]
 
 EXPOSE 8383
 
-# config.conf is generated on first start when missing, from the environment,
-# so `docker run -e WYY_API_BASE_URL=...` is enough.
-CMD ["sh", "-c", "\
-if [ ! -f config.conf ]; then \
-  printf '[api]\\nwyy_api_base_url=%s\\ndefault_port=%s\\nusername=%s\\npassword=%s\\n' \
-    \"${WYY_API_BASE_URL}\" \"${PORT}\" \"${API_USERNAME}\" \"${API_PASSWORD}\" > config.conf; \
-fi; \
-exec ./ncm_comment_api \
-"]
+ENTRYPOINT ["/app/lain_ncm_comment_api"]

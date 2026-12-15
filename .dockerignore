@@ -2,10 +2,9 @@
 .dart_tool/
 **/.dart_tool/
 test/
-docs/
 .github/
 config.conf
 
 # the image only needs the compiled binaries
 build/*
-!build/ncm_comment_api-*
+!build/lain_ncm_comment_api-*
