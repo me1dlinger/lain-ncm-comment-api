@@ -1286,8 +1286,8 @@ class NavTab {
 /// against the `active` argument of [renderHeader].
 const List<NavTab> navTabs = [
   NavTab('home', '/', '评论'),
-  NavTab('logs', '/logs', '日志'),
   NavTab('docs', '/docs', '文档'),
+  NavTab('logs', '/logs', '日志'),
 ];
 
 String renderHeader({required String active, String trailing = ''}) {

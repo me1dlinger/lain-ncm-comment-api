@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../shared/service_info.dart';
+import 'controls.dart';
 import 'theme.dart';
 
 /// The work surface served at `/`.
@@ -49,28 +50,14 @@ ${renderHeader(active: 'home', trailing: '''
           <button type="button" data-mode="keyword">关键词</button>
         </div>
       </div>
-      <label class="field" id="sort-field">
+      <div class="field" id="sort-field">
         <span class="field-label">排序</span>
-        <span class="select-wrap">
-          <select class="field-select" id="sort" aria-label="排序">
-            <option value="recommended">推荐</option>
-            <option value="time">最新</option>
-            <option value="hot">最热</option>
-          </select>
-          ${uiIcon('chevron')}
-        </span>
-      </label>
-      <label class="field">
+        ${dropdown(id: 'sort', options: const {'recommended': '推荐', 'time': '最新', 'hot': '最热'}, value: 'recommended', ariaLabel: '排序')}
+      </div>
+      <div class="field">
         <span class="field-label">每次</span>
-        <span class="select-wrap">
-          <select class="field-select" id="limit" aria-label="每次数量">
-            <option value="20" selected>20 条</option>
-            <option value="50">50 条</option>
-            <option value="100">100 条</option>
-          </select>
-          ${uiIcon('chevron')}
-        </span>
-      </label>
+        ${dropdown(id: 'limit', options: const {'20': '20 条', '50': '50 条', '100': '100 条'}, value: '20', ariaLabel: '每次数量')}
+      </div>
     </div>
     <p class="search-hints"><span>示例</span> <button class="link-btn" type="button" data-example="id:186016">186016</button> <button class="link-btn" type="button" data-example="keyword:晴天">晴天</button></p>
   </form>

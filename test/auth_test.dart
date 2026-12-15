@@ -340,10 +340,12 @@ void main() {
 
       final cookie = await loginCookie();
       final home = await (await get(app, '/', headers: {'cookie': cookie})).readAsString();
-      expect(home, contains('class="field-select" id="sort"'));
-      expect(home, contains('class="field-select" id="limit"'));
+      expect(home, contains('data-dropdown'));
+      expect(home, contains('type="hidden" id="sort"'));
+      expect(home, contains('type="hidden" id="limit"'));
+      expect(home, contains('dropdown-trigger'));
       expect(home, isNot(contains('accent-color')));
-      expect(home, isNot(contains('<select id="sort"')));
+      expect(home, isNot(contains('<select')));
     });
 
     test('a remember cookie renews the session on the page response', () async {
@@ -379,7 +381,7 @@ void main() {
       expect(health.statusCode, 200);
       final body = envelopeOf(health, await health.readAsString());
       expect(body['body']['status'], 'ok');
-      expect(body['body']['version'], '1.0.0');
+      expect(body['body']['version'], '1.0.1');
       expect((await get(app, '/assets/app.css')).statusCode, 200);
       expect((await get(app, '/assets/home.js')).statusCode, 200);
       expect((await get(app, '/favicon.svg')).statusCode, 200);
