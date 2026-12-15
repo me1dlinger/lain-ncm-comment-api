@@ -4,8 +4,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
-import 'package:ncm_comment_api/model/song_comment.dart';
-import 'package:ncm_comment_api/util/cache.dart';
+import 'package:lain_ncm_comment_api/model/song_comment.dart';
+import 'package:lain_ncm_comment_api/util/cache.dart';
 
 /// One answer from the NetEase API: the HTTP status plus the decoded body.
 ///
@@ -29,7 +29,16 @@ class XResponse {
 
   bool get ok => code >= 200 && code < 300;
 
-  Map<String, dynamic>? get map => body is Map ? body as Map<String, dynamic> : null;
+  Map<String, dynamic>? get map {
+    final value = body;
+    if (value is Map<String, dynamic>) {
+      return value;
+    }
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+    return null;
+  }
 
   List<dynamic>? get list => body is List ? body as List : null;
 

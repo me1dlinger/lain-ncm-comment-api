@@ -1,4 +1,4 @@
-import 'package:ncm_comment_api/model/song_comment.dart';
+import 'package:lain_ncm_comment_api/model/song_comment.dart';
 
 /// A song as `/api/song` and search answers describe it, plus the comment
 /// numbers that make it worth looking at.

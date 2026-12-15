@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:ncm_comment_api/app.dart';
-import 'package:ncm_comment_api/app_config.dart';
-import 'package:ncm_comment_api/service/comment_query.dart';
-import 'package:ncm_comment_api/util/https_utils.dart';
+import 'package:lain_ncm_comment_api/app.dart';
+import 'package:lain_ncm_comment_api/app_config.dart';
+import 'package:lain_ncm_comment_api/service/comment_query.dart';
+import 'package:lain_ncm_comment_api/util/https_utils.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
@@ -191,8 +191,10 @@ class FakeUpstream extends UpstreamClient {
   };
 }
 
-Future<Response> call(Handler app, String url) async {
-  return await app(Request('GET', Uri.parse('http://localhost$url')));
+Future<Response> call(Handler app, String url, {String? key = 'test-key', String method = 'GET'}) async {
+  return await app(
+    Request(method, Uri.parse('http://localhost$url'), headers: key == null ? null : {'x-api-key': key}),
+  );
 }
 
 Future<Map<String, dynamic>> bodyOf(Response response) async => jsonDecode(await response.readAsString()) as Map<String, dynamic>;
@@ -201,14 +203,13 @@ void main() {
   late FakeUpstream upstream;
   late Handler app;
 
-  setUp(() {
+  setUp(() async {
     upstream = FakeUpstream();
-    app = buildApp(
-      config: AppConfig(
-        wyyApiBaseUrl: 'http://fake',
-        port: 8383,
-        username: '',
-        password: '',
+    app = await buildApp(
+      AppConfig(
+        baseUrl: 'http://fake',
+        apiKey: 'test-key',
+        requestLogEnabled: false,
         cacheTtl: Duration.zero,
       ),
       upstream: upstream,
@@ -217,13 +218,13 @@ void main() {
 
   group('root comment list', () {
     test('answers 400 params error without both names', () async {
-      final response = await call(app, '/?song_name=晴天');
+      final response = await call(app, '/api/classic?song_name=晴天');
       expect(response.statusCode, 400);
       expect(await response.readAsString(), 'params error');
     });
 
     test('answers the envelope with the classic fields', () async {
-      final response = await call(app, '/?song_name=晴天&singer_name=周杰伦');
+      final response = await call(app, '/api/classic?song_name=晴天&singer_name=周杰伦');
       expect(response.statusCode, 200);
       final body = await bodyOf(response);
       expect(body['code'], 200);
@@ -244,7 +245,7 @@ void main() {
     });
 
     test('answers an empty list when the song cannot be found', () async {
-      final response = await call(app, '/?song_name=nothing&singer_name=周杰伦');
+      final response = await call(app, '/api/classic?song_name=nothing&singer_name=周杰伦');
       final body = await bodyOf(response);
       expect(body['code'], 200);
       expect(body['body'], isEmpty);
@@ -368,15 +369,18 @@ void main() {
     });
   });
 
-  group('token', () {
-    test('is enforced when configured', () async {
-      app = buildApp(
-        config: AppConfig(wyyApiBaseUrl: 'http://fake', port: 8383, username: 'u', password: 'p'),
-        upstream: upstream,
-      );
-      final refused = await call(app, '/?song_name=晴天&singer_name=周杰伦');
+  group('api key', () {
+    test('refuses a request without one', () async {
+      final refused = await call(app, '/api/classic?song_name=晴天&singer_name=周杰伦', key: null);
       expect(refused.statusCode, 403);
-      expect(await refused.readAsString(), 'missing token');
+      final body = await bodyOf(refused);
+      expect(body['code'], 403);
+      expect(body['msg'], contains('forbidden'));
+    });
+
+    test('refuses a wrong one', () async {
+      final refused = await call(app, '/api/stats?id=186016', key: 'wrong');
+      expect(refused.statusCode, 403);
     });
   });
 

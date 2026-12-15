@@ -1,7 +1,7 @@
-import 'package:ncm_comment_api/model/resource_type.dart';
-import 'package:ncm_comment_api/model/song_comment.dart';
-import 'package:ncm_comment_api/model/song_info.dart';
-import 'package:ncm_comment_api/util/https_utils.dart';
+import 'package:lain_ncm_comment_api/model/resource_type.dart';
+import 'package:lain_ncm_comment_api/model/song_comment.dart';
+import 'package:lain_ncm_comment_api/model/song_info.dart';
+import 'package:lain_ncm_comment_api/util/https_utils.dart';
 
 /// Resolves songs and other resources to ids, and reads their details.
 ///

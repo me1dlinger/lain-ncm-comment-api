@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:ncm_comment_api/model/resource_type.dart';
-import 'package:ncm_comment_api/model/song_comment.dart';
-import 'package:ncm_comment_api/service/comment_query.dart';
-import 'package:ncm_comment_api/service/resolve_service.dart';
-import 'package:ncm_comment_api/util/https_utils.dart';
+import 'package:lain_ncm_comment_api/model/resource_type.dart';
+import 'package:lain_ncm_comment_api/model/song_comment.dart';
+import 'package:lain_ncm_comment_api/service/comment_query.dart';
+import 'package:lain_ncm_comment_api/service/resolve_service.dart';
+import 'package:lain_ncm_comment_api/util/https_utils.dart';
 
 /// Fetches comments from api-enhanced and shapes them for this API.
 ///
@@ -108,6 +108,7 @@ class CommentService {
       hasMore: fetched.hasMore,
       sort: effective.sort.name,
       nextCursor: fetched.nextCursor,
+      error: fetched.error,
       repliesPerComment: repliesPerComment,
       hotComments: hot,
       comments: comments,

@@ -1,80 +1,40 @@
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
-import 'package:ncm_comment_api/model/resource_type.dart';
-import 'package:ncm_comment_api/router/response.dart';
-import 'package:ncm_comment_api/model/song_comment.dart';
-import 'package:ncm_comment_api/model/song_info.dart';
-import 'package:ncm_comment_api/service/comment_query.dart';
-import 'package:ncm_comment_api/service/comment_service.dart';
-import 'package:ncm_comment_api/service/resolve_service.dart';
+import 'package:lain_ncm_comment_api/model/resource_type.dart';
+import 'package:lain_ncm_comment_api/shared/response.dart';
+import 'package:lain_ncm_comment_api/model/song_comment.dart';
+import 'package:lain_ncm_comment_api/model/song_info.dart';
+import 'package:lain_ncm_comment_api/service/comment_query.dart';
+import 'package:lain_ncm_comment_api/service/comment_service.dart';
+import 'package:lain_ncm_comment_api/service/resolve_service.dart';
 import 'package:shelf/shelf.dart';
 
-/// Every endpoint this service answers.
+/// Every JSON endpoint this service answers.
 ///
-/// The root path is the classic comment list: fixed parameters, the same answer
-/// shape, the same optional token. The paths under `/api/` add the queries
-/// api-enhanced can answer: paging, ordering, hot comments, replies, statistics
-/// and search. Every endpoint answers in the same `{code, msg, body}` envelope,
-/// so a client parses one shape whatever it asked for. See docs/API.md for the
-/// full reference.
+/// These are the queries api-enhanced can answer: the classic list, paging,
+/// ordering, hot comments, replies, statistics, song lookup and search. Every
+/// endpoint answers in the same `{code, msg, body}` envelope, so a client parses
+/// one shape whatever it asked for. See docs/API.md for the full reference.
 ///
 /// Only GET is served: every endpoint here is a read, and api-enhanced answers
-/// reads over GET.
+/// reads over GET. Authentication is not handled here — the app gates every
+/// route under `/api/` before it reaches a handler.
 class Handlers {
   final CommentService comments;
   final ResolveService resolve;
-  final String username;
-  final String password;
-  final String upstreamUrl;
 
-  Handlers({
-    required this.comments,
-    required this.resolve,
-    required this.username,
-    required this.password,
-    required this.upstreamUrl,
-  });
+  Handlers({required this.comments, required this.resolve});
 
-  /// The token required when a username or password was configured: sha256 of
-  /// `username + password + upstream url`.
-  bool get authRequired => username.isNotEmpty || password.isNotEmpty;
-
-  String get serverToken =>
-      sha256.convert(utf8.encode('$username$password$upstreamUrl')).toString();
-
-  /// A protected server tells a missing token from a wrong one.
-  Response? checkToken(Request request) {
-    if (!authRequired) {
-      return null;
-    }
-    final token = param(request, 'token');
-    if (token == null) {
-      return Response.forbidden('missing token');
-    }
-    if (token != serverToken) {
-      return Response.forbidden('invalid token');
-    }
-    return null;
-  }
-
-  /// GET /
+  /// GET /api/classic
   ///
-  /// `?song_name=&singer_name=&album_name=&token=`. The song is looked up by
-  /// name and the comments the service can read are answered as a flat list,
-  /// featured ones first, in the classic field shape.
-  Future<Response> commentList(Request request) async {
+  /// `?song_name=&singer_name=&album_name=`. The song is looked up by name and
+  /// the comments the service can read are answered as a flat list, featured
+  /// ones first, in the classic field shape the root path used to serve.
+  Future<Response> classic(Request request) async {
     final songName = param(request, 'song_name');
     final singerName = param(request, 'singer_name');
 
     // Both names are required; a plain-text 400 answers a request without them.
     if (songName == null || singerName == null) {
       return Response.badRequest(body: 'params error');
-    }
-
-    final tokenFailure = checkToken(request);
-    if (tokenFailure != null) {
-      return tokenFailure;
     }
 
     final albumName = param(request, 'album_name') ?? '';
@@ -102,11 +62,6 @@ class Handlers {
   /// client pages through: `total`, `pageCount` and `hasMore` say how much more
   /// there is, `sort` picks the order, and replies can be attached.
   Future<Response> commentsPage(Request request) async {
-    final tokenFailure = checkToken(request);
-    if (tokenFailure != null) {
-      return tokenFailure;
-    }
-
     final type = _typeParam(request) ?? ResourceType.song;
     final id = param(request, 'id') ?? param(request, 'song_id');
     final songName = param(request, 'song_name');
@@ -133,6 +88,9 @@ class Handlers {
     );
 
     final page = await comments.page(query);
+    if (page.error != null) {
+      return failure(502, 'upstream could not be read');
+    }
     if (page.id.isEmpty) {
       return failure(404, 'song not found: ${query.songName}');
     }
@@ -142,12 +100,7 @@ class Handlers {
   /// GET /api/hot
   ///
   /// The featured ("hot") comments of a resource, by id.
-  Future<Response> hot(Request request) async {
-    final tokenFailure = checkToken(request);
-    if (tokenFailure != null) {
-      return tokenFailure;
-    }
-    final resourceOrFailure = await _resourceFrom(request);
+  Future<Response> hot(Request request) async {    final resourceOrFailure = await _resourceFrom(request);
     if (resourceOrFailure is Response) {
       return resourceOrFailure;
     }
@@ -171,12 +124,7 @@ class Handlers {
   ///
   /// The second level replies under one comment. `time` reads the next page of
   /// a long thread: pass the `createTimeMillis` of the last reply.
-  Future<Response> replies(Request request) async {
-    final tokenFailure = checkToken(request);
-    if (tokenFailure != null) {
-      return tokenFailure;
-    }
-    final parent = param(request, 'comment_id') ?? param(request, 'parentCommentId');
+  Future<Response> replies(Request request) async {    final parent = param(request, 'comment_id') ?? param(request, 'parentCommentId');
     if (parent == null) {
       return failure(400, 'params error: pass comment_id');
     }
@@ -215,12 +163,7 @@ class Handlers {
   ///
   /// How many comments, likes and shares a resource has, from api-enhanced's
   /// `/comment/info/list`.
-  Future<Response> stats(Request request) async {
-    final tokenFailure = checkToken(request);
-    if (tokenFailure != null) {
-      return tokenFailure;
-    }
-    final resourceOrFailure = await _resourceFrom(request);
+  Future<Response> stats(Request request) async {    final resourceOrFailure = await _resourceFrom(request);
     if (resourceOrFailure is Response) {
       return resourceOrFailure;
     }
@@ -253,12 +196,7 @@ class Handlers {
   /// Songs (and artists, albums, playlists) by keyword. A client that wants to
   /// resolve a name to a song id itself, and then call `/api/comments` by id,
   /// starts here.
-  Future<Response> search(Request request) async {
-    final tokenFailure = checkToken(request);
-    if (tokenFailure != null) {
-      return tokenFailure;
-    }
-    final keywords = param(request, 'keywords') ?? param(request, 'query');
+  Future<Response> search(Request request) async {    final keywords = param(request, 'keywords') ?? param(request, 'query');
     if (keywords == null) {
       return failure(400, 'params error: pass keywords');
     }
@@ -283,11 +221,6 @@ class Handlers {
   /// One song by id or by name: its title, artists, album, cover and duration,
   /// plus how many comments and hearts it has.
   Future<Response> song(Request request) async {
-    final tokenFailure = checkToken(request);
-    if (tokenFailure != null) {
-      return tokenFailure;
-    }
-
     final id = param(request, 'id') ?? param(request, 'song_id');
     CommentSong? found;
     if (id != null) {

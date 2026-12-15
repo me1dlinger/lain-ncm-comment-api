@@ -1,5 +1,5 @@
-import 'package:ncm_comment_api/model/resource_type.dart';
-import 'package:ncm_comment_api/model/song_comment.dart';
+import 'package:lain_ncm_comment_api/model/resource_type.dart';
+import 'package:lain_ncm_comment_api/model/song_comment.dart';
 
 /// How a comment page is ordered.
 enum CommentSort {
@@ -169,6 +169,10 @@ class CommentPage {
   /// Where a time ordered page continues; null for other orders.
   final String? nextCursor;
 
+  /// Non-null when the upstream could not be read; the page is then empty and
+  /// the caller should report an upstream failure rather than "no comments".
+  final String? error;
+
   /// How many second level replies were fetched per comment, 0 when off.
   final int repliesPerComment;
 
@@ -189,6 +193,7 @@ class CommentPage {
     this.hasMore = false,
     this.sort = 'recommended',
     this.nextCursor,
+    this.error,
     this.repliesPerComment = 0,
     this.hotComments = const [],
     this.comments = const [],

@@ -1,7 +1,7 @@
-name: ncm_comment_api
+name: lain_ncm_comment_api
 description: A NetEase Cloud Music comment API, wire-compatible with review_api and with more comment queries.
 version: 1.0.0
-repository: https://github.com/me1dlinger/ncm-comment-api.git
+repository: https://github.com/me1dlinger/lain-ncm-comment-api.git
 publish_to: none
 
 environment:
@@ -13,6 +13,7 @@ dependencies:
   path: ^1.9.0
   shelf: ^1.4.2
   shelf_router: ^1.1.4
+  sqlite3: ^2.9.4
 
 dev_dependencies:
   lints: ^6.0.0
