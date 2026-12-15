@@ -333,6 +333,19 @@ void main() {
       expect(await script.readAsString(), contains("credentials: 'same-origin'"));
     });
 
+    test('the login card and console use the project controls', () async {
+      final card = await (await get(app, '/')).readAsString();
+      expect(card, contains('switch-track'));
+      expect(card, isNot(contains('accent-color')));
+
+      final cookie = await loginCookie();
+      final home = await (await get(app, '/', headers: {'cookie': cookie})).readAsString();
+      expect(home, contains('class="field-select" id="sort"'));
+      expect(home, contains('class="field-select" id="limit"'));
+      expect(home, isNot(contains('accent-color')));
+      expect(home, isNot(contains('<select id="sort"')));
+    });
+
     test('a remember cookie renews the session on the page response', () async {
       final login = await app(
         Request(

@@ -1205,7 +1205,6 @@ kbd {
 
 /* ---------- kit: login + shared surfaces ---------- */
 .login-remember { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); padding: 2px; cursor: pointer; }
-.login-remember input { width: 15px; height: 15px; accent-color: var(--accent); }
 .panel-head .hint { text-align: right; }
 .stack { display: grid; gap: 16px; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

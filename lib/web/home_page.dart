@@ -52,21 +52,23 @@ ${renderHeader(active: 'home', trailing: '''
       <label class="field" id="sort-field">
         <span class="field-label">排序</span>
         <span class="select-wrap">
-          <select id="sort" aria-label="排序">
+          <select class="field-select" id="sort" aria-label="排序">
             <option value="recommended">推荐</option>
             <option value="time">最新</option>
             <option value="hot">最热</option>
           </select>
+          ${uiIcon('chevron')}
         </span>
       </label>
       <label class="field">
         <span class="field-label">每次</span>
         <span class="select-wrap">
-          <select id="limit" aria-label="每次数量">
+          <select class="field-select" id="limit" aria-label="每次数量">
             <option value="20" selected>20 条</option>
             <option value="50">50 条</option>
             <option value="100">100 条</option>
           </select>
+          ${uiIcon('chevron')}
         </span>
       </label>
     </div>
