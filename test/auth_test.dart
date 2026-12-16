@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:lain_ncm_comment_api/app.dart';
 import 'package:lain_ncm_comment_api/app_config.dart';
 import 'package:lain_ncm_comment_api/shared/request_log.dart';
+import 'package:lain_ncm_comment_api/shared/service_info.dart';
 import 'package:lain_ncm_comment_api/web/login_page.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
@@ -381,7 +382,7 @@ void main() {
       expect(health.statusCode, 200);
       final body = envelopeOf(health, await health.readAsString());
       expect(body['body']['status'], 'ok');
-      expect(body['body']['version'], '1.0.1');
+      expect(body['body']['version'], serviceVersion);
       expect((await get(app, '/assets/app.css')).statusCode, 200);
       expect((await get(app, '/assets/home.js')).statusCode, 200);
       expect((await get(app, '/favicon.svg')).statusCode, 200);

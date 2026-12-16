@@ -16,7 +16,7 @@ const String serviceTitle = 'Lain NCM';
 const String serviceSubtitle = '评论 API';
 
 /// Released version, reported by `/health`.
-const String serviceVersion = '1.0.1';
+const String serviceVersion = '1.0.2';
 
 /// Built-in key used when `API_KEY` and the config file leave it empty.
 const String defaultApiKey = 'admin@ncm';

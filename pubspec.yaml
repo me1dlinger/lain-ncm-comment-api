@@ -1,6 +1,6 @@
 name: lain_ncm_comment_api
 description: A NetEase Cloud Music comment API, wire-compatible with review_api and with more comment queries.
-version: 1.0.1
+version: 1.0.2
 repository: https://github.com/me1dlinger/lain-ncm-comment-api.git
 publish_to: none
 

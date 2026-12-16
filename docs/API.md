@@ -186,7 +186,7 @@ curl -H 'X-API-Key: admin@ncm' \
 公开。返回服务名、版本、上游地址与运行秒数：
 
 ```json
-{ "code": 200, "msg": "success", "body": { "status": "ok", "service": "lain-ncm-comment-api", "version": "1.0.1", "upstream": "http://127.0.0.1:3000", "uptimeSeconds": 12 } }
+{ "code": 200, "msg": "success", "body": { "status": "ok", "service": "lain-ncm-comment-api", "version": "1.0.2", "upstream": "http://127.0.0.1:3000", "uptimeSeconds": 12 } }
 ```
 
 ## 页面

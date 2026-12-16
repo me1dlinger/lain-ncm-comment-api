@@ -1302,10 +1302,13 @@ String renderHeader({required String active, String trailing = ''}) {
   <div class="header-inner">
     <a class="brand" href="/" aria-label="$serviceTitle API">
       <span class="brand-mark">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 16.5V7.2l9-1.6v8.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="4.9" cy="16.7" r="2.2" fill="currentColor"/>
-          <circle cx="13.9" cy="15.2" r="2.2" fill="currentColor"/>
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 17h20a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8H31l-9 8v-8h-0a8 8 0 0 1-8-8V25a8 8 0 0 1 8-8z"/>
+            <circle cx="26" cy="30" r="2.2" fill="currentColor" stroke="none"/>
+            <circle cx="33" cy="30" r="2.2" fill="currentColor" stroke="none"/>
+            <circle cx="40" cy="30" r="2.2" fill="currentColor" stroke="none"/>
+          </g>
         </svg>
       </span>
       <span class="brand-text"><strong>$serviceTitle</strong><span>$serviceSubtitle</span></span>

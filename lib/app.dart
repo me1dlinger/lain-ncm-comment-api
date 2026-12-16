@@ -10,6 +10,7 @@ import 'router/handlers.dart';
 import 'service/comment_service.dart';
 import 'service/resolve_service.dart';
 import 'shared/api_key_auth.dart';
+import 'shared/favicon.dart';
 import 'shared/rate_limiter.dart';
 import 'shared/request_log.dart';
 import 'shared/response.dart';
@@ -145,13 +146,7 @@ class _App {
     );
   }
 
-  Response favicon(Request request) => Response.ok(
-        faviconSvg,
-        headers: {
-          'Content-Type': 'image/svg+xml; charset=utf-8',
-          'Cache-Control': 'public, max-age=86400',
-        },
-      );
+  Response favicon(Request request) => faviconResponse(request, faviconSvg);
 
   Future<Response> login(Request request) async {
     final retryAfter = loginLimiter.check('login:${clientAddress(request)}');
